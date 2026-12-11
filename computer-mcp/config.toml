@@ -1,0 +1,110 @@
+# computer-mcp config. Re-read on the fly: save the file, the next tool call uses it.
+# Everything NOT listed in deny_* is allowed without prompts.
+# Patterns are case-insensitive. * and ? are wildcards. Without wildcards:
+#   process names match exactly ("KeePassXC.exe" or "KeePassXC"), titles match as substring.
+
+# Apps the agent must not see or touch. Prefix "proc:" = process only, "title:" = window title only,
+# no prefix = either.
+deny_apps = [
+  # "KeePassXC.exe",
+  # "KeePass.exe",
+  # "1Password.exe",
+  # "Bitwarden.exe",
+  # "proc:mmc.exe",
+  # "proc:regedit.exe",
+  # "title:*Сбербанк*",
+  # "title:*Тинькофф*",
+  # "title:*T-Bank*",
+  # "title:*PayPal*",
+  # "title:Диспетчер учетных данных",
+]
+
+# Folders (and everything inside). Used by open_app now, by read_file/write_file/list_dir in stage 3.
+deny_folders = [
+  # "C:\\Windows\\System32",
+  # "%USERPROFILE%\\.ssh",
+  # "%APPDATA%\\KeePass",
+  # "%USERPROFILE%\\Documents\\Финансы",
+]
+
+# Command lines (glob over the full command). Used by open_app now, by run_command in stage 3.
+deny_commands = [
+  # "*format *",
+  # "*rm -rf*",
+  # "*del /s*",
+  # "*rmdir /s*",
+  # "*Remove-Item*-Recurse*",
+  # "*diskpart*",
+  # "*bcdedit*",
+  # "*reg delete*",
+  # "*shutdown*",
+  # "*cipher /w*",
+]
+
+# Browser domains (stage 3, CDP tools).
+deny_sites = [
+  # "*.sberbank.ru",
+  # "online.sberbank.ru",
+  # "*.tbank.ru",
+  # "accounts.google.com",
+  # "*.paypal.com",
+]
+
+# Tool names, optionally "tool:argument-glob".
+deny_actions = [
+  # "open_app",
+  # "right_click",
+  # "key:alt+f4",
+  # "key:ctrl+w",
+  # "type",
+]
+
+# Stage 2: actions that need a tray confirmation first. Empty = never ask.
+confirm_actions = [
+  # "open_app",
+  # "key:alt+f4",
+]
+
+[control]
+port = 47821                      # local socket between servers and the panel
+hotkey = "ctrl+alt+pause"         # emergency stop from any app
+autostart_panel = true            # server starts the panel if it is not running
+kill_agent_processes_on_stop = false   # Stop also kills processes started via open_app
+pause_wait_seconds = 20           # while paused, a call waits this long, then returns "paused by user"
+
+[input]
+allow_real_input = true           # SendInput fallback (briefly focuses the window, moves the real mouse):
+                                  # false = never (strict background), "visible" = only windows you can see
+                                  # (not hidden, not minimized, current desktop), true = also minimized ones
+real_input_wait_seconds = 30      # wait this long for another agent to finish using the real mouse
+user_idle_seconds = 3             # real input only if you did not touch mouse/keyboard for this long
+wait_for_idle_seconds = 10        # how long to wait for you to go idle before "user is active"
+
+[workspace]
+hide_agent_windows = true         # open_app puts new windows into the hidden agent workspace:
+                                  # parked outside the screen, no taskbar button, never focused
+taskbar_buttons = true            # hidden agent windows keep their taskbar button: click it and the window
+                                  # comes on screen with the agent's cursor; false = no button at all
+close_agent_windows_on_exit = false   # when the client disconnects, close agent-workspace windows of apps the agent started
+never_hide = ["Notepad.exe", "WindowsTerminal.exe"]   # apps that reopen your own tabs in a new
+                                  # window: open_app never hides them
+park_empty_minimized = true       # Explorer and other XAML apps drop their UI tree when minimized:
+                                  # such a window is restored off-screen; clicking its taskbar button brings it back
+
+[overlay]
+enabled = true                    # agent cursors and element highlight on top of visible windows
+move_ms = 280                     # cursor glide time between actions
+highlight_seconds = 1.6
+
+[output]
+max_chars = 8000                  # page size of get_state (read_text: 3000 unless max_chars is passed)
+max_nodes = 4000                  # UI elements visited per get_state
+max_lines = 80                    # default line cap of get_state (0 = no cap); rest via root=, groups, find
+list_items = 15                   # list children shown before "... +N more"
+
+[actions]
+timeout_seconds = 15
+
+[log]
+path = "logs/actions.jsonl"
+max_mb = 20
